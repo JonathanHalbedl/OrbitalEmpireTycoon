@@ -1,0 +1,219 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything unless explicitly allowed below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isBoundedNumber(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isNonNegativeNumber(val) {
+      return val is number && val >= 0;
+    }
+
+    function isValidPlayerSave(data, uid) {
+      return data.keys().hasAll([
+          'uid',
+          'callsign',
+          'credits',
+          'lifetimeCredits',
+          'runCredits',
+          'quantumCrystals',
+          'quantumCores',
+          'totalQuantumCoresEarned',
+          'totalLevel',
+          'highestLevel',
+          'prestigeRank',
+          'prestigeCount',
+          'autoAdvance',
+          'cheatUsed',
+          'excludeCheatsFromBoard',
+          'stateJson',
+          'lastSavedAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'callsign',
+          'credits',
+          'lifetimeCredits',
+          'runCredits',
+          'quantumCrystals',
+          'quantumCores',
+          'totalQuantumCoresEarned',
+          'totalLevel',
+          'highestLevel',
+          'prestigeRank',
+          'prestigeCount',
+          'autoAdvance',
+          'cheatUsed',
+          'excludeCheatsFromBoard',
+          'stateJson',
+          'lastSavedAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && data.callsign is string
+        && data.callsign.size() >= 2
+        && data.callsign.size() <= 24
+        && isNonNegativeNumber(data.credits)
+        && isNonNegativeNumber(data.lifetimeCredits)
+        && isNonNegativeNumber(data.runCredits)
+        && isNonNegativeNumber(data.quantumCrystals)
+        && isNonNegativeNumber(data.quantumCores)
+        && isNonNegativeNumber(data.totalQuantumCoresEarned)
+        && isBoundedNumber(data.totalLevel, 1, 1000000)
+        && isBoundedNumber(data.highestLevel, 1, 1000000)
+        && isBoundedNumber(data.prestigeRank, 1, 1000000)
+        && isBoundedNumber(data.prestigeCount, 0, 1000000)
+        && data.autoAdvance is bool
+        && data.cheatUsed is bool
+        && data.excludeCheatsFromBoard is bool
+        && data.stateJson is map
+        && isBoundedNumber(data.lastSavedAt, 0, 9999999999999999)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidLeaderboardEntry(data, uid) {
+      return data.keys().hasAll([
+          'uid',
+          'callsign',
+          'prestigeRank',
+          'prestigeTitle',
+          'highestLevel',
+          'lifetimeCredits',
+          'peakDps',
+          'asteroidsCleared',
+          'activeShipName',
+          'isPublic',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'callsign',
+          'prestigeRank',
+          'prestigeTitle',
+          'highestLevel',
+          'lifetimeCredits',
+          'peakDps',
+          'asteroidsCleared',
+          'activeShipName',
+          'isPublic',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && data.callsign is string
+        && data.callsign.size() >= 2
+        && data.callsign.size() <= 24
+        && isBoundedNumber(data.prestigeRank, 1, 1000000)
+        && data.prestigeTitle is string
+        && data.prestigeTitle.size() >= 1
+        && data.prestigeTitle.size() <= 48
+        && isBoundedNumber(data.highestLevel, 1, 1000000)
+        && isNonNegativeNumber(data.lifetimeCredits)
+        && isNonNegativeNumber(data.peakDps)
+        && isBoundedNumber(data.asteroidsCleared, 0, 1000000000000)
+        && data.activeShipName is string
+        && data.activeShipName.size() >= 1
+        && data.activeShipName.size() <= 48
+        && data.isPublic is bool
+        && data.isPublic == true
+        && data.updatedAt == request.time;
+    }
+
+    // Private cloud game save (strict owner-only access, zero PII leakage)
+    match /players/{uid}/save/current {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isVerified()
+        && isValidPlayerSave(incoming(), uid);
+      allow update: if isValidId(uid)
+        && isOwner(uid)
+        && isVerified()
+        && isValidPlayerSave(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'callsign',
+          'credits',
+          'lifetimeCredits',
+          'runCredits',
+          'quantumCrystals',
+          'quantumCores',
+          'totalQuantumCoresEarned',
+          'totalLevel',
+          'highestLevel',
+          'prestigeRank',
+          'prestigeCount',
+          'autoAdvance',
+          'cheatUsed',
+          'excludeCheatsFromBoard',
+          'stateJson',
+          'lastSavedAt',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && isOwner(uid) && isVerified();
+    }
+
+    // Public non-PII leaderboard collection
+    match /leaderboard/{uid} {
+      allow get: if isValidId(uid) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isVerified()
+        && isValidLeaderboardEntry(incoming(), uid);
+      allow update: if isValidId(uid)
+        && isOwner(uid)
+        && isVerified()
+        && isValidLeaderboardEntry(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'callsign',
+          'prestigeRank',
+          'prestigeTitle',
+          'highestLevel',
+          'lifetimeCredits',
+          'peakDps',
+          'asteroidsCleared',
+          'activeShipName',
+          'isPublic',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && isOwner(uid) && isVerified();
+    }
+  }
+}

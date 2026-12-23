@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Orbital Tycoon</title>
+    <meta
+      name="description"
+      content="Industrielles Weltraum-Mining-Imperium: Zerlege generierte Asteroiden mit Abbauschiff, Waffen-Arsenal, autonomen Drohnen und einem 54-Skills-Fertigkeitenbaum."
+    />
+    <meta property="og:title" content="Orbital Tycoon" />
+    <meta
+      property="og:description"
+      content="Baue dein futuristisches Weltraum-Mining-Imperium auf – mit Galaxien, Prestige, 54 dauerhaften Skills, Offline-Progression und Online-Ranglisten."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#090C10" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="OrbitalTycoon" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#090C10] text-[#E8EEF5] antialiased selection:bg-amber-500/30 selection:text-amber-100">
+    <div id="root"></div>
+    <script>
+      try {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            var stale = regs.filter(function (r) {
+              var u = (r.active && r.active.scriptURL) || (r.waiting && r.waiting.scriptURL) || (r.installing && r.installing.scriptURL) || '';
+              return u.indexOf('dev-sw.js') !== -1;
+            });
+            if (stale.length) {
+              Promise.all(stale.map(function (r) { return r.unregister(); })).then(function () {
+                if (window.caches) {
+                  return caches.keys().then(function (ks) {
+                    return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+                  });
+                }
+              }).then(function () {
+                if (!sessionStorage.getItem('orbital_devsw_reset')) {
+                  sessionStorage.setItem('orbital_devsw_reset', '1');
+                  location.reload();
+                }
+              }).catch(function () {});
+            }
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

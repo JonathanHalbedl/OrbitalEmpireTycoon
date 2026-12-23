@@ -1,0 +1,111 @@
+{
+  "entities": {
+    "PlayerSave": {
+      "title": "PlayerSave",
+      "description": "Privater, komprimierter Cloud-Spielstand eines Spielers in Orbital Tycoon.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID des Spielers."
+        },
+        "callsign": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "description": "Anzeigename im Spiel."
+        },
+        "credits": { "type": "number", "description": "Aktuelle Credits." },
+        "lifetimeCredits": { "type": "number", "description": "Gesamte Lebenszeit-Credits." },
+        "runCredits": { "type": "number", "description": "Credits im aktuellen Prestige-Durchlauf." },
+        "quantumCrystals": { "type": "number", "description": "Quantenkristalle für Shop & Events." },
+        "quantumCores": { "type": "number", "description": "Quantenkerne aus Prestige." },
+        "totalQuantumCoresEarned": { "type": "number", "description": "Insgesamt verdiente Quantenkerne." },
+        "totalLevel": { "type": "number", "description": "Aktuelles Asteroiden-Level." },
+        "highestLevel": { "type": "number", "description": "Höchstes erreichtes Level." },
+        "prestigeRank": { "type": "number", "description": "Aktueller Prestige-Rang (1-25)." },
+        "prestigeCount": { "type": "number", "description": "Anzahl durchgeführter Prestiges." },
+        "autoAdvance": { "type": "boolean", "description": "Automatischer Warp ins nächste Level." },
+        "cheatUsed": { "type": "boolean", "description": "Markiert, ob das Cheat-Menü verwendet wurde." },
+        "excludeCheatsFromBoard": { "type": "boolean", "description": "Schließt Cheat-Runs aus der Rangliste aus." },
+        "stateJson": {
+          "type": "object",
+          "description": "Kompakte Upgrade-, Waffen-, Drohnen-, Skill- und Statistik-Maps."
+        },
+        "lastSavedAt": { "type": "number", "description": "Zeitstempel für Offline-Progression (ms)." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server-Zeitstempel der letzten Speicherung." }
+      },
+      "required": [
+        "uid",
+        "callsign",
+        "credits",
+        "lifetimeCredits",
+        "runCredits",
+        "quantumCrystals",
+        "quantumCores",
+        "totalQuantumCoresEarned",
+        "totalLevel",
+        "highestLevel",
+        "prestigeRank",
+        "prestigeCount",
+        "autoAdvance",
+        "cheatUsed",
+        "excludeCheatsFromBoard",
+        "stateJson",
+        "lastSavedAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Öffentlicher Ranglisten-Eintrag ohne personenbezogene Kontaktdaten.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "callsign": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "prestigeRank": { "type": "number" },
+        "prestigeTitle": { "type": "string", "maxLength": 48 },
+        "highestLevel": { "type": "number" },
+        "lifetimeCredits": { "type": "number" },
+        "peakDps": { "type": "number" },
+        "asteroidsCleared": { "type": "number" },
+        "activeShipName": { "type": "string", "maxLength": 48 },
+        "isPublic": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "callsign",
+        "prestigeRank",
+        "prestigeTitle",
+        "highestLevel",
+        "lifetimeCredits",
+        "peakDps",
+        "asteroidsCleared",
+        "activeShipName",
+        "isPublic",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{uid}/save/current": {
+      "schema": { "$ref": "#/entities/PlayerSave" },
+      "description": "Privater Cloud-Spielstand eines Spielers (strikt auf den Eigentümer beschränkt)."
+    },
+    "/leaderboard/{uid}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Öffentliche, PII-freie Ranglisten-Einträge aller Spieler."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Orbital Tycoon",
+  "description": "Industrielles Weltraum-Mining-Imperium als iPhone-PWA: Baue pro Level prozedural generierte Block-Asteroiden mit Raumschiff, Waffen-Arsenal und autonomen Drohnen ab – mit 25 Prestige-Rängen, Fertigkeitenbaum, Events, Quests, Shop und Online-Ranglisten.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
